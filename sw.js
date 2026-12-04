@@ -1,5 +1,5 @@
 // quizh2b service worker: cache-first, so the app works with no connection.
-const CACHE = "quizh2b-98455bdfd2";
+const CACHE = "quizh2b-v4-430a8ae3bb";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {

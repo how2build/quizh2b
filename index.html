@@ -23,7 +23,7 @@
   --onbrand: #FFFFFF; --grad: linear-gradient(180deg, #6A5CE6, #4337C4);
   --shadow: 0 1px 2px rgba(40,30,90,.06), 0 8px 24px -10px rgba(40,30,90,.18);
   --glow: 0 6px 16px -6px rgba(75,63,209,.55);
-  --header: 60px;
+  --header: 60px; --flame: #E8590C;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -32,7 +32,7 @@
   --good: #4FD1A5; --goodsoft: #16332B; --bad: #FF8A7D; --badsoft: #3A2224;
   --onbrand: #15141D; --grad: linear-gradient(180deg, #A198FF, #8D83FF);
   --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px -12px rgba(0,0,0,.6);
-  --glow: 0 6px 18px -8px rgba(141,131,255,.6);
+  --glow: 0 6px 18px -8px rgba(141,131,255,.6); --flame: #FF9F43;
   color-scheme: dark;
 }
 
@@ -294,6 +294,41 @@ body.in-quiz .toast-wrap { bottom: calc(86px + env(safe-area-inset-bottom)); }
 .toast { max-width: 520px; background: #25223A; color: #F1EFF8; border-radius: 22px; padding: 11px 20px; font-size: .92rem; box-shadow: 0 10px 28px -8px rgba(0,0,0,.45); opacity: 0; transform: translateY(16px); transition: opacity .22s, transform .22s; }
 .toast.show { opacity: 1; transform: none; }
 
+/* ---------- player: flame, level, XP ---------- */
+.tile b.bad { color: var(--bad); }
+.flame { color: var(--mute); }
+.flame.alive { color: var(--flame); }
+.flame.fed { color: var(--flame); fill: var(--flame); }
+.flame.lit { animation: flick .8s ease-in-out 5; transform-origin: 50% 90%; }
+@keyframes flick { 50% { transform: scale(1.12, 1.18); opacity: .8; } }
+.pcard { display: flex; flex-direction: column; gap: 14px; }
+.pcard .parts { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; }
+.pcard .streak { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pcard .streak b { font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pcard .lvl-block { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 14px; }
+.pcard .lvl-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pcard .xp-line { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lvl { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: var(--onbrand); font-weight: 800; font-size: 1.25rem; box-shadow: var(--glow); }
+.xpstrip { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; }
+.xpstrip .gain { font-size: 2rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+.xpstrip .mid { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 6px; }
+.xpstrip .fl { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.lvlup { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--mark); color: #15141D; font-weight: 800; font-size: .8rem; }
+.hud { display: none; align-items: center; gap: 10px; padding: 4px 12px; margin: 0 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hud .lv { color: var(--brand); }
+.top .weak-btn { display: none; }
+@media (min-width: 420px) { .top .weak-btn { display: inline-flex; } }
+@media (min-width: 740px) { .hud { display: inline-flex; } }
+.wrow { display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--bad); border-radius: 12px; content-visibility: auto; contain-intrinsic-size: auto 80px; }
+.wrow .rank { flex: none; width: 24px; color: var(--mute); font-weight: 700; font-variant-numeric: tabular-nums; }
+.wrow .q { flex: 1; min-width: 0; white-space: pre-wrap; }
+.wrow .miss { flex: none; width: 120px; display: flex; flex-direction: column; gap: 4px; }
+.wrow .miss .pct { color: var(--bad); font-size: .85rem; font-weight: 700; }
+.wrow .miss .bar i { background: var(--bad); }
+@media (max-width: 479px) { .wrow { flex-wrap: wrap; } .wrow .miss { width: 100%; margin-left: 36px; } }
+.sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.sec-head .t { min-width: 0; flex: 1 1 200px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -303,8 +338,10 @@ body.in-quiz .toast-wrap { bottom: calc(86px + env(safe-area-inset-bottom)); }
 <header class="top" id="top">
   <div class="top-in">
     <button type="button" class="brand" id="brand" aria-label="quizh2b, go to library"><span class="word">quiz<span>h2b</span></span></button>
+    <span class="hud" id="hud" role="img"></span>
     <button type="button" class="icon-btn wide" id="lib-btn" aria-label="Library"><span class="label">Library</span></button>
     <button type="button" class="icon-btn wide" id="ai-btn" aria-label="Make with AI"><span class="label">Make with AI</span></button>
+    <button type="button" class="icon-btn wide weak-btn" id="weak-btn" aria-label="Weak spots"><span class="label">Weak spots</span></button>
     <button type="button" class="icon-btn" id="settings-btn" aria-label="Settings and backup"></button>
     <button type="button" class="icon-btn" id="theme-btn" aria-label="Switch theme"></button>
   </div>
@@ -379,13 +416,15 @@ const Engine = (() => {
     if (looksJSON) {
       const start = body.search(/[[{]/);
       const end = Math.max(body.lastIndexOf("}"), body.lastIndexOf("]"));
-      if (start < 0) throw new Error(BROKEN);
-      // With no closing bracket at all, parse the rest so the parser says why.
-      try { data = JSON.parse(body.slice(start, end < start ? body.length : end + 1)); }
+      if (start < 0 || end < start) throw new Error(BROKEN);
+      try { data = JSON.parse(body.slice(start, end + 1)); }
       catch (e) { throw new Error(BROKEN + " (" + e.message + ")"); }
       if (Array.isArray(data)) data = { items: data };
-      const raw = data.items || data.questions;
-      if (!Array.isArray(raw)) throw new Error('"items" must be a list of questions.');
+      // Same order as the desktop app: "items", else "questions"; neither means no questions.
+      let raw = data.items;
+      if (raw === undefined || raw === null || raw === false || raw === "") raw = data.questions;
+      if (raw === undefined || raw === null) raw = [];
+      else if (!Array.isArray(raw)) throw new Error('"items" must be a list of questions.');
       data = { title: data.title, items: raw };
     } else {
       data = parseLines(body);
@@ -522,6 +561,84 @@ const Engine = (() => {
   }
   const weakItems = (deck) => deck.items.filter((it) => itemState(deck, it) === "weak");
 
+  /* ---------- player progress: XP, levels, daily streak (same rules as desktop) ---------- */
+  const XP = { right: 10, mastered: 15, perfect: 25, cardGotIt: 3, perfectMin: 5 };
+  const xpAtLevel = (l) => (l <= 1 ? 0 : 50 * l * (l - 1));   // 0, 100, 300, 600, 1000, ...
+  function levelFor(xp) {
+    if (!(xp > 0)) xp = 0;
+    let l = Math.max(1, Math.floor((1 + Math.sqrt(1 + xp / 12.5)) / 2));
+    while (xpAtLevel(l + 1) <= xp) l++;
+    while (l > 1 && xpAtLevel(l) > xp) l--;
+    return l;
+  }
+  function levelProgress(xp) {
+    if (!(xp > 0)) xp = 0;
+    const level = levelFor(xp), base = xpAtLevel(level);
+    return { level, into: xp - base, span: xpAtLevel(level + 1) - base };
+  }
+  const levelTitle = (l) => l >= 20 ? "Legend" : l >= 12 ? "Champion" : l >= 8 ? "Hotshot" : l >= 5 ? "Ace" : l >= 3 ? "Challenger" : l >= 2 ? "Cadet" : "Rookie";
+  function quizXP(right, total, newlyMastered) {
+    if (total <= 0 || right < 0) return 0;
+    let xp = right * XP.right + newlyMastered * XP.mastered;
+    if (total >= XP.perfectMin && right === total) xp += XP.perfect;
+    return xp;
+  }
+  // Items that crossed from not mastered to mastered during one quiz.
+  function newlyMastered(before, after) {
+    let n = 0;
+    for (const [id, s] of Object.entries(after)) {
+      if (!s || s.streak < 2) continue;
+      const b = before[id];
+      if (!b || b.streak < 2) n++;
+    }
+    return n;
+  }
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const dayKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const yesterdayKey = (d) => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 12));
+  // Records that the player studied at time `now`; true on the first study of a new day.
+  function touchPlayer(p, now) {
+    const today = dayKey(now);
+    if (p.lastDay === today) return false;
+    p.dayStreak = p.lastDay === yesterdayKey(now) ? p.dayStreak + 1 : 1;
+    p.lastDay = today;
+    if (p.dayStreak > p.bestDayStreak) p.bestDayStreak = p.dayStreak;
+    return true;
+  }
+  // The streak to show: alive if the last study day was today or yesterday, else 0.
+  function streakNow(p, now) {
+    if (!p || !p.lastDay) return { streak: 0, doneToday: false };
+    if (p.lastDay === dayKey(now)) return { streak: p.dayStreak, doneToday: true };
+    if (p.lastDay === yesterdayKey(now)) return { streak: p.dayStreak, doneToday: false };
+    return { streak: 0, doneToday: false };
+  }
+  // Weak questions of one reviewer (missed at least once, not mastered), worst first.
+  function weakSpots(deck) {
+    return weakItems(deck).map((item) => {
+      const s = deck.stats[item.id];
+      const total = s.right + s.wrong;
+      return { item, right: s.right, wrong: s.wrong, rate: total ? s.wrong / total : 0 };
+    }).sort((a, b) => (b.rate - a.rate) || (b.wrong - a.wrong));
+  }
+  const weakTotal = (decks) => decks.reduce((n, d) => n + weakItems(d).length, 0);
+
+  function cleanPlayer(p) {
+    if (!p || typeof p !== "object" || Array.isArray(p)) return undefined;
+    const dayStreak = int(p.dayStreak);
+    return {
+      xp: int(p.xp), dayStreak, bestDayStreak: Math.max(int(p.bestDayStreak), dayStreak),
+      lastDay: typeof p.lastDay === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.lastDay) ? p.lastDay : "",
+    };
+  }
+  // Merging two players never loses progress and never adds the same XP twice.
+  function mergePlayer(a, b) {
+    if (!a) return b ? { ...b } : undefined;
+    if (!b) return { ...a };
+    const later = b.lastDay > a.lastDay ? b : a.lastDay > b.lastDay ? a : (b.dayStreak > a.dayStreak ? b : a);
+    return { xp: Math.max(a.xp, b.xp), dayStreak: later.dayStreak, lastDay: later.lastDay,
+      bestDayStreak: Math.max(a.bestDayStreak, b.bestDayStreak, later.dayStreak) };
+  }
+
   /* ---------- saved data ---------- */
   const defaultOptions = () => ({ count: 10, types: ["choice"], weak: true, minutes: 0, feedback: false, weakOnly: false });
   const int = (v) => (Number.isFinite(+v) ? Math.max(0, Math.trunc(+v)) : 0);
@@ -558,10 +675,12 @@ const Engine = (() => {
 
   function cleanDB(db) {
     if (!db || typeof db !== "object" || !Array.isArray(db.decks)) throw new Error("Not a quizh2b data file.");
+    const player = cleanPlayer(db.player);   // absent in older saves: stays absent until XP is earned
     return {
       decks: db.decks.map(cleanDeck).filter(Boolean),
       options: cleanOptions(db.options),
       theme: db.theme === "light" || db.theme === "dark" ? db.theme : "",
+      ...(player ? { player } : {}),
     };
   }
 
@@ -590,7 +709,9 @@ const Engine = (() => {
 
   return { clean, norm, shuffle, list, parseReviewer, distractors, makeQuestion, makePicker, answered,
     isCorrect, shownAnswer, copyStats, rate, recount, mastered, masteredCount, best, accuracy, itemState,
-    weakItems, defaultOptions, cleanOptions, cleanDB, mergeDecks, newKey };
+    weakItems, defaultOptions, cleanOptions, cleanDB, mergeDecks, newKey,
+    XP, xpAtLevel, levelFor, levelProgress, levelTitle, quizXP, newlyMastered, dayKey, touchPlayer, streakNow,
+    weakSpots, weakTotal, cleanPlayer, mergePlayer };
 })();
 
 /* Run quizh2bSelfTest() in the browser console. */
@@ -651,6 +772,42 @@ function quizh2bSelfTest() {
   check("recount first pass", first.percent === 0 && first.stats[q.item.id].wrong === 1);
   check("recount no double count", second.percent === 100 && s.right === 2 && s.wrong === 0 && s.streak === 2);
   check("snapshot untouched", before[q.item.id].right === 1);
+
+  // ---- player progress (same cases as the desktop tests) ----
+  const lv = { 0: 1, 99: 1, 100: 2, 299: 2, 300: 3, 599: 3, 600: 4, 999: 4, 1000: 5, 4500: 10, "-5": 1 };
+  check("levels", Object.entries(lv).every(([xp, l]) => E.levelFor(+xp) === l));
+  let lvlOk = true;
+  for (let xp = 0; xp < 20000; xp += 7) { const g = E.levelProgress(xp); if (g.into < 0 || g.into >= g.span || E.xpAtLevel(g.level) + g.into !== xp) lvlOk = false; }
+  check("level progress", lvlOk);
+  check("titles", E.levelTitle(1) === "Rookie" && E.levelTitle(25) === "Legend");
+  check("quiz xp", E.quizXP(7, 10, 0) === 70 && E.quizXP(10, 10, 2) === 155 && E.quizXP(3, 3, 0) === 30 && E.quizXP(0, 0, 0) === 0);
+  const day = (n) => new Date(2026, 2, n, 21, 0, 0);
+  const pl = { xp: 0, dayStreak: 0, bestDayStreak: 0, lastDay: "" };
+  check("first day", E.touchPlayer(pl, day(1)) && pl.dayStreak === 1);
+  check("same day once", !E.touchPlayer(pl, day(1)) && pl.dayStreak === 1);
+  E.touchPlayer(pl, day(2)); E.touchPlayer(pl, day(3));
+  check("streak grows", pl.dayStreak === 3 && pl.bestDayStreak === 3);
+  check("alive not fed", E.streakNow(pl, day(4)).streak === 3 && !E.streakNow(pl, day(4)).doneToday);
+  check("fed today", E.streakNow(pl, day(3)).streak === 3 && E.streakNow(pl, day(3)).doneToday);
+  check("flame out", E.streakNow(pl, day(5)).streak === 0 && E.streakNow(null, day(1)).streak === 0);
+  E.touchPlayer(pl, day(6));
+  check("restart keeps best", pl.dayStreak === 1 && pl.bestDayStreak === 3);
+  const eom = { xp: 0, dayStreak: 0, bestDayStreak: 0, lastDay: "" };
+  E.touchPlayer(eom, new Date(2026, 1, 28, 12)); E.touchPlayer(eom, new Date(2026, 2, 1, 12));
+  check("month end", eom.dayStreak === 2);
+  const wi = E.parseReviewer('{"items":[{"question":"a","answer":"1"},{"question":"b","answer":"2"},{"question":"c","answer":"3"},{"question":"d","answer":"4"}]}', "t").items;
+  const wd = { title: "D", items: wi, key: "k", history: [], stats: {
+    [wi[0].id]: { right: 1, wrong: 1, streak: 0 }, [wi[1].id]: { right: 0, wrong: 3, streak: 0 }, [wi[2].id]: { right: 5, wrong: 1, streak: 2 } } };
+  const ws = E.weakSpots(wd);
+  check("weak spots order", ws.length === 2 && ws[0].item === wi[1] && ws[1].item === wi[0] && E.weakTotal([wd, wd]) === 4);
+  const oldSave = { decks: [{ title: "T", items: [], key: "1", stats: {}, history: [] }], theme: "light" };
+  check("old save has no player", !("player" in E.cleanDB(oldSave)));
+  const withP = E.cleanDB({ ...oldSave, player: { xp: 120, dayStreak: 1, bestDayStreak: 1, lastDay: "2026-03-01" } });
+  check("player round trip", withP.player.xp === 120 && E.cleanDB(JSON.parse(JSON.stringify(withP))).player.lastDay === "2026-03-01");
+  const mp = E.mergePlayer({ xp: 50, dayStreak: 2, bestDayStreak: 5, lastDay: "2026-03-01" }, { xp: 90, dayStreak: 1, bestDayStreak: 3, lastDay: "2026-03-02" });
+  check("merge player", mp.xp === 90 && mp.dayStreak === 1 && mp.bestDayStreak === 5 && mp.lastDay === "2026-03-02");
+  check("no items key", throws('{"title":"x"}', /No questions found/));
+  check("array answer number", E.parseReviewer('[{"question":"2+2","answer":4}]', "t").items[0].answer === "4");
 
   const result = { passed, failed };
   console.log(failed.length ? "quizh2b self-test FAILED" : "quizh2b self-test passed", result);
@@ -740,10 +897,17 @@ const ICONS = {
   spark: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>',
   gear: '<path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  weak: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>',
 };
 function icon(name, size = 20) {
   const t = document.createElement("template");
   t.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+  return t.content.firstChild;
+}
+// Flame: grey = no streak, outline = alive but not fed today, filled = studied today.
+function flame(size, heat, lit) {
+  const t = document.createElement("template");
+  t.innerHTML = `<svg class="flame ${heat >= 1 ? "fed" : heat > 0 ? "alive" : ""}${lit ? " lit" : ""}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="${heat >= 1 ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3c.5 3.5 5 6 5 10.5a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2.2 1.4 1 2.2 2 2.2C11 8.5 11 5.5 12 3z"/></svg>`;
   return t.content.firstChild;
 }
 let logoCount = 0;
@@ -810,6 +974,31 @@ const Store = {
   },
 };
 const deckBy = (key) => Store.db.decks.find((d) => d.key === key);
+
+/* ---------- player: XP, level, day streak ----------
+   Saved as one optional "player" field. It is only created when the first XP
+   or study day is earned, so old saves and backups stay exactly as they were. */
+let flameUntil = 0;
+const player = () => (Store.db.player ||= { xp: 0, dayStreak: 0, bestDayStreak: 0, lastDay: "" });
+// Adds XP (may be negative after an override). Returns the new level on a level up, else 0.
+function award(xp) {
+  const p = player(), before = E.levelFor(p.xp);
+  p.xp = Math.max(0, p.xp + xp);
+  const after = E.levelFor(p.xp);
+  return after > before ? after : 0;
+}
+function markStudied() { if (E.touchPlayer(player(), new Date())) flameUntil = Date.now() + 4000; }
+const levelUpToast = (lvl) => toast("LEVEL UP! You reached level " + lvl);
+const streakText = (streak, done) => streak === 0 ? "Study today to light the flame" : done ? "You studied today. Nice!" : "Study today to keep it burning";
+function playerStats() {
+  const p = Store.db.player, { streak, doneToday } = E.streakNow(p, new Date());
+  return { p, streak, doneToday, xp: p ? p.xp : 0, ...E.levelProgress(p ? p.xp : 0), heat: streak > 0 ? (doneToday ? 1 : 0.5) : 0 };
+}
+function updateHud() {
+  const h = playerStats(), hud = $("hud");
+  hud.setAttribute("aria-label", `${plural(h.streak, "day")} streak, level ${h.level}`);
+  hud.replaceChildren(flame(18, h.heat, false), el("span", {}, String(h.streak)), el("span", { class: "lv" }, "Lv " + h.level));
+}
 
 /* ---------- toast, dialogs, sheets ---------- */
 let toastTimer;
@@ -953,6 +1142,7 @@ function render(restoreScroll) {
   SCREENS[r.name](screen, r);
   $("app").replaceChildren(screen);
   scrollTo(0, restoreScroll ? r.scroll || 0 : 0);
+  updateHud();
 }
 // Rebuild the current screen in place (no animation, same scroll position).
 function refresh() {
@@ -962,6 +1152,7 @@ function refresh() {
   SCREENS[route().name](screen, route());
   $("app").replaceChildren(screen);
   scrollTo(0, y);
+  updateHud();
 }
 
 /* ---------- theme ---------- */
@@ -1041,9 +1232,19 @@ function offerRestore(incoming) {
     message: `This backup has ${plural(incoming.decks.length, "reviewer")}. Merge adds them to what you have. Replace removes everything on this phone first.`,
     ok: "Merge",
     extra: { label: "Replace all", run: () =>
-      ask({ title: "Replace everything?", message: "The reviewers and progress on this phone will be removed.", ok: "Replace", danger: true,
-        onOk: () => { Store.db = incoming; finish("Backup restored."); } }) },
-    onOk: () => { Store.db.decks = E.mergeDecks(Store.db.decks, incoming.decks); finish("Backup merged."); },
+      ask({ title: "Replace everything?", message: "The reviewers and progress on this phone will be removed. Your XP and streak stay unless the backup has its own.", ok: "Replace", danger: true,
+        onOk: () => {
+          const mine = Store.db.player;
+          Store.db = incoming;
+          if (!incoming.player && mine) Store.db.player = mine;   // a backup without XP never wipes your XP
+          finish("Backup restored.");
+        } }) },
+    onOk: () => {
+      Store.db.decks = E.mergeDecks(Store.db.decks, incoming.decks);
+      const pm = E.mergePlayer(Store.db.player, incoming.player);
+      if (pm) Store.db.player = pm;
+      finish("Backup merged.");
+    },
   });
 }
 
@@ -1098,6 +1299,7 @@ SCREENS.home = (root) => {
   const decks = Store.db.decks;
   root.append(el("h1", {}, "Train your memory"),
     el("p", { class: "mute" }, "Import a reviewer, take a quiz, and see the answers at the end."));
+  root.append(playerCard());
   if (decks.length) {
     const sum = (f) => decks.reduce((n, d) => n + f(d), 0);
     root.append(el("div", { class: "tiles" },
@@ -1184,6 +1386,66 @@ SCREENS.ai = (root) => {
     el("div", { class: "row" },
       btn("Copy instructions", () => copyText(AI_PROMPT, area), "primary"),
       btn("Go to import", () => go({ name: "import" }))));
+};
+
+/* ---------- player card, results XP strip, weak spots ---------- */
+function playerCard() {
+  const h = playerStats(), n = E.weakTotal(Store.db.decks);
+  const label = n > 0 ? `Weak spots (${n})` : "Weak spots";
+  const need = h.span - h.into;
+  return el("section", { class: "card pcard", "aria-label": "Your progress" },
+    el("div", { class: "parts" },
+      el("div", { class: "streak" }, flame(44, h.heat, Date.now() < flameUntil),
+        el("div", {}, el("div", {}, el("b", {}, String(h.streak)), " day streak"),
+          el("div", { class: "mute small" }, streakText(h.streak, h.doneToday)),
+          h.p && h.p.bestDayStreak > h.streak ? el("div", { class: "mute small" }, `Best: ${plural(h.p.bestDayStreak, "day")}`) : null)),
+      el("div", { class: "lvl-block" }, el("span", { class: "lvl", "aria-hidden": "true" }, String(h.level)),
+        el("div", { class: "lvl-info" }, el("h2", {}, `Level ${h.level} · ${E.levelTitle(h.level)}`),
+          bar(h.into / Math.max(1, h.span), "XP to next level"),
+          el("div", { class: "xp-line mute small" }, el("span", {}, `${h.into} / ${h.span} XP`), el("span", {}, `${need} to level ${h.level + 1}`))))),
+    btn(label, () => go({ name: "weak" }), n > 0 ? "primary" : ""));
+}
+
+function xpStrip(z) {
+  const h = playerStats();
+  return el("section", { class: "card xpstrip", "aria-label": "XP earned" },
+    el("div", {}, el("div", { class: "gain" }, `+${z.xpGain} XP`),
+      z.levelUp ? el("div", {}, el("span", { class: "lvlup" }, "LEVEL UP!"), ` Level ${z.levelUp} · ${E.levelTitle(z.levelUp)}`)
+        : el("div", { class: "mute small" }, `Level ${h.level} · ${E.levelTitle(h.level)}`)),
+    el("div", { class: "mid" }, el("span", { class: "mute small" }, `${h.into} / ${h.span} XP to next level`), bar(h.into / Math.max(1, h.span), "XP to next level")),
+    el("div", { class: "fl" }, flame(36, h.heat, Date.now() < flameUntil), el("span", {}, `${h.streak}-day streak`)));
+}
+
+// Your usual settings, but every given question once and no timer.
+function practiceOptions() {
+  return { ...E.cleanOptions(Store.db.options), count: "all", minutes: 0, weakOnly: false };
+}
+SCREENS.weak = (root) => {
+  const decks = Store.db.decks.filter((d) => E.weakItems(d).length);
+  const total = E.weakTotal(Store.db.decks);
+  root.append(backBtn("Library", goHome), el("h1", {}, "Weak spots"),
+    el("p", { class: "mute" }, "Questions you missed and have not mastered yet. Answers stay hidden here: practise them, then check the results screen."));
+  if (!total) {
+    root.append(el("div", { class: "card empty" }, flame(56, 1, false), el("h2", {}, "No weak spots right now"),
+      el("p", { class: "mute" }, "Every question you missed is mastered, or you have not missed any yet. Take a quiz and the ones you get wrong will show up here.")));
+    return;
+  }
+  root.append(el("div", { class: "tiles" }, tile(total, "Weak questions", "bad"),
+    tile(decks.length, decks.length === 1 ? "Reviewer with weak spots" : "Reviewers with weak spots")));
+  for (const d of decks) {
+    const spots = E.weakSpots(d), items = spots.map((x) => x.item);
+    root.append(el("div", { class: "sec-head" },
+      el("div", { class: "t" }, el("h2", {}, d.title), el("div", { class: "mute small" }, `${plural(items.length, "weak question")}`)),
+      el("div", { class: "row" },
+        btn("Flashcards", () => startFlash(d, items)),
+        btn("Quiz these", () => startQuiz(d, items, practiceOptions(), go), "primary"))));
+    spots.forEach((x, i) => {
+      const pct = Math.round(x.rate * 100);
+      root.append(el("div", { class: "wrow" }, el("span", { class: "rank" }, String(i + 1)), el("div", { class: "q" }, x.item.question),
+        el("div", { class: "miss" }, el("span", { class: "pct" }, `${pct}% missed`), bar(x.rate, "Miss rate"),
+          el("span", { class: "mute small" }, `wrong ${x.wrong} · right ${x.right}`))));
+    });
+  }
 };
 
 /* ---------- reviewer page ---------- */
@@ -1385,7 +1647,9 @@ function finishQuiz() {
   closeAllLayers();
   if (z.endless) z.qs = z.qs.filter(E.answered);
   z.before = E.copyStats(deck.stats);
+  z.xpGiven = 0; z.xpGain = 0; z.levelUp = 0;
   if (z.qs.length) {
+    markStudied();
     z.record = { when: Date.now(), percent: 0 };
     deck.history.push(z.record);
   }
@@ -1400,6 +1664,15 @@ function applyScore() {
   deck.stats = res.stats;
   z.right = res.right;
   z.percent = res.percent;
+  // XP comes from the final result each time and only the difference is added,
+  // so "I was right" / "Mark as wrong" can change it without double counting.
+  const xp = E.quizXP(res.right, z.qs.length, E.newlyMastered(z.before, res.stats));
+  if (xp !== z.xpGiven) {
+    const lvl = award(xp - z.xpGiven);
+    if (lvl) { z.levelUp = lvl; levelUpToast(lvl); }
+    z.xpGiven = xp;
+  }
+  z.xpGain = xp;
   if (z.record) {
     const h = deck.history.find((x) => x.when === z.record.when);
     if (h) h.percent = res.percent;
@@ -1530,6 +1803,7 @@ SCREENS.results = (root) => {
           flagged ? el("span", { class: "pill plain" }, flagged + " flagged") : null))));
   }
 
+  if (z.qs.length) root.append(xpStrip(z));
   const missed = missedItems(z);
   const leave = (next) => { stopQuiz(); next(); };
   root.append(el("div", { class: "row" },
@@ -1595,6 +1869,8 @@ function flashRate(got) {
   if (!deck || !f.flipped) return;
   if (!f.rated.has(f.at)) {            // only the first rating of a card counts
     f.rated.set(f.at, got);
+    markStudied();
+    if (got) { const lvl = award(E.XP.cardGotIt); if (lvl) levelUpToast(lvl); }
     E.rate(deck.stats, f.items[f.at].id, got);
     Store.save();
   }
@@ -1729,6 +2005,11 @@ function boot() {
     const navigate = quizRunning() ? swap : go;
     guard(() => { if (route().name !== "ai") navigate({ name: "ai" }); });
   };
+  $("weak-btn").prepend(icon("weak"));
+  $("weak-btn").onclick = () => {
+    const navigate = quizRunning() ? swap : go;
+    guard(() => { if (route().name !== "weak") navigate({ name: "weak" }); });
+  };
   settings.onclick = () => guard(() => { if (route().name === "quiz") render(); openSettings(); });
   $("theme-btn").onclick = () => setTheme(isDark() ? "light" : "dark");
   systemDark.addEventListener("change", applyTheme);
@@ -1739,6 +2020,7 @@ function boot() {
     if (e.key !== KEY || !e.newValue) return;
     try { Store.db = E.cleanDB(JSON.parse(e.newValue)); } catch { return; }
     applyTheme();
+    updateHud();
     if (!["quiz", "flash"].includes(route().name)) refresh();
   });
   addEventListener("beforeunload", (e) => { if (quizRunning()) e.preventDefault(); });

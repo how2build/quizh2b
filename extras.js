@@ -1,5 +1,5 @@
 "use strict";
-/* Arcade, treasure hunt, match-up, quests and wheel, Pip's room, shop, stats and the AI hand-off. */
+/* Arcade, treasure hunt, match-up, quests and wheel, Ratatouille's room, shop, stats and the AI hand-off. */
 const rand = (n) => Math.floor(Math.random() * n);
 
 function gameGrid(games) {
@@ -206,17 +206,17 @@ SCREENS.quests = (root) => {
     }));
 };
 
-/* ---------- Pip's room, shop ---------- */
+/* ---------- Ratatouille's room, shop ---------- */
 const SHOP = [
   ["fifty", "50/50 card", "Removes wrong choices", 25], ["shield", "Shield", "Blocks one lost heart", 40], ["skip", "Skip", "Swap the question", 15],
-  ["cap", "Red cap", "Casual Pip", 80, true], ["party", "Party hat", "Every day is a party", 120, true], ["phones", "Headphones", "Lo-fi study mode", 180, true],
-  ["grad", "Graduation cap", "Scholarly Pip", 300, true], ["crown", "Crown", "For legends", 600, true],
+  ["cap", "Red cap", "Casual Ratatouille", 80, true], ["party", "Party hat", "Every day is a party", 120, true], ["phones", "Headphones", "Lo-fi study mode", 180, true],
+  ["grad", "Graduation cap", "Scholarly Ratatouille", 300, true], ["crown", "Crown", "For legends", 600, true],
 ];
 function befriend(points) {
   const g = db.game, before = Fun.friendLevel(g.friend);
   g.friend += points;
   const now = Fun.friendLevel(g.friend);
-  if (now > before) { g.tickets += 2; Fun.confetti(100); Fun.play("level"); toast(`Friendship level ${now}! Pip gives you 2 wheel tickets.`); }
+  if (now > before) { g.tickets += 2; Fun.confetti(100); Fun.play("level"); toast(`Friendship level ${now}! Ratatouille gives you 2 wheel tickets.`); }
 }
 function hearts(over) {
   const h = el("span", { class: "floatheart", "aria-hidden": "true" }, "♥");
@@ -231,7 +231,7 @@ SCREENS.room = (root) => {
     Fun.play("flip", rand(9));
     hearts(stage);
     buddy.classList.remove("hop"); void buddy.offsetWidth; buddy.classList.add("hop");
-    if (g.pets >= 5) return toast("Pip is all petted out for today, and very happy.");
+    if (g.pets >= 5) return toast("Ratatouille is all petted out for today, and very happy.");
     g.pets++; befriend(2); save(); update();
   };
   buddy.onclick = pet;
@@ -243,9 +243,9 @@ SCREENS.room = (root) => {
     g.coins -= price; Fun.play("coin"); hearts(stage); befriend(points); settle(); save(); update();
   });
   const wear = (id, name) => btn(name, () => { g.hat = id; save(); refresh(); }, "", { "aria-pressed": String(g.hat === id) });
-  root.append(el("h1", {}, "Pip's room"), stage, level, meter,
-    el("p", { class: "mute small" }, "Tap Pip to pet (counts 5 times a day) or share a treat. Each new level gives 2 wheel tickets."),
-    row(btn("Pet Pip", pet, "sun"), treat("Cookie", 10, 4), treat("Bubble tea", 25, 12), treat("Cake", 60, 32)),
+  root.append(el("h1", {}, "Ratatouille's room"), stage, level, meter,
+    el("p", { class: "mute small" }, "Tap Ratatouille to pet (counts 5 times a day) or share a treat. Each new level gives 2 wheel tickets."),
+    row(btn("Pet Ratatouille", pet, "sun"), treat("Cookie", 10, 4), treat("Bubble tea", 25, 12), treat("Cake", 60, 32)),
     g.owned.length ? card(el("h2", {}, "Wardrobe"), row(wear("", "No hat"), SHOP.filter((s) => s[4] && g.owned.includes(s[0])).map((s) => wear(s[0], s[1])))) : "");
 };
 SCREENS.shop = (root) => {

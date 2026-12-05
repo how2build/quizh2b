@@ -1,5 +1,5 @@
 "use strict";
-/* Sound, confetti, Pip, XP, daily goals and trophies. */
+/* Sound, confetti, Ratatouille, XP, daily goals and trophies. */
 const Fun = (() => {
   /* ---- sound: synthesised, so there are no audio files ---- */
   let ctx, on = true;
@@ -56,7 +56,7 @@ const Fun = (() => {
     step();
   }
 
-  /* ---- Pip, a folded study card ---- */
+  /* ---- Ratatouille, a folded study card ---- */
   const MOUTHS = { idle: "M40 66q10 8 20 0", happy: "M36 62q14 22 28 0z", sad: "M40 72q10-9 20 0", wow: "M50 62a6 8 0 1 0 .1 0z" };
   const HATS = {
     cap: `<path d="M20 18q22-24 46 0z" fill="#E8452F"/><path d="M60 14h28v7H62z" fill="#E8452F"/>`,
@@ -68,7 +68,7 @@ const Fun = (() => {
   let hat = "";
   function pip(mood = "idle", wear = hat) {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "pip"; b.setAttribute("aria-label", "Pip, your study buddy");
+    b.type = "button"; b.className = "pip"; b.setAttribute("aria-label", "Ratatouille, your study buddy");
     b.innerHTML = `<svg viewBox="0 0 100 100"><g class="body">
       <path d="M14 12h56l18 18v58a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V14a2 2 0 0 1 2-2z" fill="#FFC93C" stroke="#17182B" stroke-width="4" stroke-linejoin="round"/>
       <path d="M70 12v18h18z" fill="#fff" stroke="#17182B" stroke-width="4" stroke-linejoin="round"/>
@@ -119,15 +119,15 @@ const Fun = (() => {
     ["tower", "High rise", "Reach floor 15 in Tower", (c) => c.bestTower >= 15],
     ["treasure", "Gold digger", "Find a golden card", (c) => c.golden >= 1],
     ["spinner", "Spin doctor", "Spin the wheel 10 times", (c) => c.spins >= 10],
-    ["bestie", "Best friends", "Friendship level 5 with Pip", (c, p, m, g) => friendLevel(g.friend) >= 5],
+    ["bestie", "Best friends", "Friendship level 5 with Ratatouille", (c, p, m, g) => friendLevel(g.friend) >= 5],
     ["weekly", "Mission complete", "Claim 5 weekly missions", (c) => c.claims >= 5],
-    ["fashion", "Dressed up", "Buy a hat for Pip", (c, p, m, g) => g.owned.length > 0],
+    ["fashion", "Dressed up", "Buy a hat for Ratatouille", (c, p, m, g) => g.owned.length > 0],
     ["librarian", "Librarian", "Add 3 reviewers with new questions", (c) => c.adds >= 3],
-    ["appetite", "Big appetite", "Feed Pip 100 new questions", (c) => c.imported >= 100],
-    ["gourmet", "Gourmet", "Collect 8 stamps on Pip's menu", (c, p, m, g) => g.stamps.length >= 8],
-    ["feast", "Full menu", "Collect every stamp on Pip's menu", (c, p, m, g) => g.stamps.length >= STAMPS.length],
+    ["appetite", "Big appetite", "Feed Ratatouille 100 new questions", (c) => c.imported >= 100],
+    ["gourmet", "Gourmet", "Collect 8 stamps on Ratatouille's menu", (c, p, m, g) => g.stamps.length >= 8],
+    ["feast", "Full menu", "Collect every stamp on Ratatouille's menu", (c, p, m, g) => g.stamps.length >= STAMPS.length],
   ];
-  // Pip's menu. Feeding Pip a new kind of file collects its stamp. [id, name, what Pip says, what counts]
+  // Ratatouille's menu. Feeding Ratatouille a new kind of file collects its stamp. [id, name, what Ratatouille says, what counts]
   const STAMPS = [
     ["doc", "Documents", "A document! Nice and crunchy.", "Word, OpenDocument, RTF and old .doc files"],
     ["slides", "Slides", "Slides? I love a good bullet point.", "PowerPoint, Keynote and OpenDocument slides"],
@@ -142,7 +142,7 @@ const Fun = (() => {
     ["audio", "Audio", "Audio? I only have paper ears. Your AI can listen.", "Lectures, voice notes and music"],
     ["video", "Video", "A video! Share it with your AI, I'll write the order.", "Recordings and video lessons"],
     ["code", "Code & data", "Code. Nerdy and nutritious.", "Source code, JSON, XML and SVG"],
-    ["other", "Mystery file", "Never tasted that before!", "Zips and any format Pip has never seen"],
+    ["other", "Mystery file", "Never tasted that before!", "Zips and any format Ratatouille has never seen"],
     ["paste", "Pasted text", "A quick bite. Thanks!", "Paste text into the box or use the clipboard"],
     ["ai", "AI reply", "Fresh from the AI kitchen.", "Import a reply that your AI wrote"],
   ];

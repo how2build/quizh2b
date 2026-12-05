@@ -74,22 +74,8 @@ function confirmBox(title, message, ok, onOk, cls = "bad") {
   dialog((close) => [el("h2", {}, title), el("p", { class: "mute" }, message),
     row(btn(ok, () => { close(); onOk(); }, cls), btn("Cancel", close))]);
 }
-// Every change to existing content goes through here.
-function guarded(then) {
-  if (Platform.unlocked()) return then();
-  dialog((close) => {
-    const field = el("input", { type: "password", autocomplete: "off", "aria-label": "Passcode", onkeydown: (e) => { if (e.key === "Enter") go(); } });
-    const err = el("div", { class: "error", role: "alert" });
-    err.hidden = true;
-    async function go() {
-      const problem = await Platform.unlock(field.value);
-      if (!problem) { close(); drawNav(); then(); return; }
-      err.textContent = problem; err.hidden = false; field.select(); Fun.play("wrong");
-    }
-    return [el("h2", {}, "Passcode needed"), el("p", { class: "mute" }, "Changing or removing saved content is locked."),
-      field, err, row(btn("Unlock", go, "primary"), btn("Cancel", close))];
-  });
-}
+// Kept so every change to saved content still has one place to hook into. Nothing is locked.
+const guarded = (then) => then();
 async function save() {
   const problem = await Platform.save(db);
   if (!problem) return true;
@@ -149,19 +135,19 @@ function settle() {
 }
 function studied() { if (Fun.touch(db.player) && db.player.dayStreak > 1) toast(`${db.player.dayStreak}-day streak!`); }
 
-/* ---------- feeding Pip ---------- */
-// Every new kind of file or text Pip is fed adds a stamp to its menu. Returns what to tell the person.
+/* ---------- feeding Ratatouille ---------- */
+// Every new kind of file or text Ratatouille is fed adds a stamp to its menu. Returns what to tell the person.
 function feed(kind) {
   const stamp = Fun.STAMPS.find((x) => x[0] === kind), g = db.game;
   if (!stamp) return "";
   Fun.play("coin");
-  if (g.stamps.includes(kind)) return `Pip: "${stamp[2]}"`;
+  if (g.stamps.includes(kind)) return `Ratatouille: "${stamp[2]}"`;
   g.stamps.push(kind);
   addXP(10);
   settle(); save();
-  return `Pip: "${stamp[2]}"  ·  New stamp: ${stamp[1]} (${g.stamps.length}/${Fun.STAMPS.length}), +10 XP`;
+  return `Ratatouille: "${stamp[2]}"  ·  New stamp: ${stamp[1]} (${g.stamps.length}/${Fun.STAMPS.length}), +10 XP`;
 }
-// Bigger hauls of new questions are rarer. Questions Pip has already eaten never pay again.
+// Bigger hauls of new questions are rarer. Questions Ratatouille has already eaten never pay again.
 const RARITY = [[200, "Legendary", 80, 2], [80, "Epic", 40, 1], [30, "Rare", 20, 0], [10, "Uncommon", 10, 0], [1, "Common", 5, 0]];
 const freshCount = (items) => {
   const known = new Set(db.decks.flatMap((d) => d.items.map((x) => x.id)));
@@ -181,7 +167,7 @@ function lootDialog(l) {
   Fun.play("level"); Fun.confetti(l.fresh >= 30 ? 160 : 70);
   dialog((close) => {
     const p = Fun.pip("happy"); p.classList.add("hop");
-    return [p, el("h1", {}, l.name + " haul!"), el("p", {}, `${plural(l.fresh, "new question")} for Pip to chew on.`),
+    return [p, el("h1", {}, l.name + " haul!"), el("p", {}, `${plural(l.fresh, "new question")} for Ratatouille to chew on.`),
       row(el("span", { class: "pill" }, `+${l.coins} coins`), el("span", { class: "pill combo" }, `+${l.xp} XP`), l.tickets ? el("span", { class: "pill" }, `+${plural(l.tickets, "wheel ticket")}`) : null),
       btn("Yum", close, "primary")];
   }, "party");
@@ -234,7 +220,6 @@ function drawNav() {
     el("div", { class: "brand" }, "quiz", el("span", {}, "h2b")),
     ...TABS.map((t, i) => tab(t, i >= MAIN_TABS ? " extra" : "")), more,
     el("div", { class: "purse foot" }, el("i", { class: "coin" }), `${db.game.coins} coins`),
-    Platform.unlocked() ? el("button", { type: "button", class: "tab lockbtn", onclick: async () => { await Platform.lock(); drawNav(); toast("Locked"); } }, icon("lock"), "Lock now") : null,
   ].filter(Boolean));
 }
 function applyTheme() {
@@ -430,8 +415,8 @@ SCREENS.add = (root, r) => {
     row(btn("Choose a file", () => chooseFile((f) => openFile(f, r.key)), "primary"), btn("Use clipboard", () => fromClipboard(r.key), "sun")),
     row(btn("Convert files with AI", () => chooseFile((list) => convertFiles(list, r.key), true)), btn("Copy AI instructions", () => copyText(AI_PROMPT, "Instructions copied"))),
     card(el("h2", {}, "Or paste"), area, row(btn("Import", () => importPasted(area.value, "My reviewer", r.key), "primary"))),
-    card(el("div", { class: "row spread" }, el("h2", {}, "Pip's menu"), el("span", { class: "pill" + (got.length === total ? " combo" : "") }, `${got.length}/${total}`)),
-      el("p", { class: "mute small" }, "Feed Pip a new kind of file to collect its stamp. Each stamp is +10 XP, and a full menu is a trophy."),
+    card(el("div", { class: "row spread" }, el("h2", {}, "Ratatouille's menu"), el("span", { class: "pill" + (got.length === total ? " combo" : "") }, `${got.length}/${total}`)),
+      el("p", { class: "mute small" }, "Feed Ratatouille a new kind of file to collect its stamp. Each stamp is +10 XP, and a full menu is a trophy."),
       bar(got.length / total, "Stamps collected", "xp"),
       el("div", { class: "snacks" }, Fun.STAMPS.map(([id, name, , hint]) => {
         const have = got.includes(id);
@@ -466,7 +451,7 @@ SCREENS.preview = (root) => {
     p.cut ? el("p", { class: "error" }, "The AI's reply was cut off, so only the questions that arrived whole are here. Add them, then ask your AI for the rest and use Add items.") : "",
     el("div", { class: "card loot" }, el("b", { class: "big rarity r" + (r ? RARITY.indexOf(r) : "x") }, r ? r[1] : "Already eaten"),
       el("span", { class: "small" }, r ? `${plural(fresh, "new question")}. Adding pays +${r[2]} coins, +${Math.min(60, fresh)} XP` + (r[3] ? `, +${plural(r[3], "wheel ticket")}` : "") + "."
-        : "Pip has seen all of these already, so no loot this time.")),
+        : "Ratatouille has seen all of these already, so no loot this time.")),
     row(p.into ? [toOld, asNew] : [asNew, toOld], s ? btn("Looks wrong? Use AI", () => toAI(s.files, "Let your AI read it properly.", p.into), "sun") : null,
       btn("Cancel", () => go({ name: "home" }), "flat")),
     card(p.items.slice(0, 25).map((it) => el("div", { class: "qrow" }, el("i"), el("div", {}, it.question, el("div", { class: "mute" }, it.answer)), el("span"))),
@@ -498,7 +483,7 @@ SCREENS.deck = (root, r) => {
         return i;
       }))
     : el("p", { class: "mute small" }, "Take a quiz and your scores show up here.")));
-  root.append(card(el("h2", {}, "Manage"), el("p", { class: "mute small" }, "These need the passcode."), row(
+  root.append(card(el("h2", {}, "Manage"), row(
     btn("Edit questions", () => guarded(() => go({ name: "edit", key: d.key }))),
     btn("Add items", () => guarded(() => go({ name: "add", key: d.key }))),
     btn("Rename", () => guarded(() => dialog((close) => {
@@ -925,7 +910,7 @@ SCREENS.settings = (root) => {
   root.append(el("h1", {}, "Settings"),
     card(el("h2", {}, "Look"), row([["", "Match system"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => opt(l, db.theme === v, () => { db.theme = v; })))),
     card(el("h2", {}, "Sound"), row(opt("On", db.sound, () => { db.sound = true; }), opt("Off", !db.sound, () => { db.sound = false; }))),
-    card(el("h2", {}, "Backup"), el("p", { class: "mute small" }, "A backup file works on both the PC and phone versions. Restoring needs the passcode."),
+    card(el("h2", {}, "Backup"), el("p", { class: "mute small" }, "A backup file works on both the PC and phone versions."),
       row(btn("Back up everything", () => saveFile("quizh2b-backup.json", db), "primary", { disabled: !db.decks.length }),
         btn("Restore a backup", () => chooseFile(async (f) => {
           if (!f) return;

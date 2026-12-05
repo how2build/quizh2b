@@ -1,5 +1,5 @@
 "use strict";
-/* Where data lives. On Windows the Go host owns the file and enforces the lock;
+/* Where data lives. On Windows the Go host owns the file;
    on a phone it is the browser's own storage. */
 const Platform = (() => {
   let token = "";
@@ -11,37 +11,14 @@ const Platform = (() => {
   if (m) history.replaceState(null, "", location.pathname);
   const desktop = !!token;
   const KEY = "quizh2b";
-  let unlockedUntil = 0;
 
   const api = (path, opt = {}) =>
     fetch("/api/" + path, { ...opt, headers: { "X-Q2B": token, "Content-Type": "application/json" } });
 
-  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  async function webCheck(code) {
-    const salt = Uint8Array.from(LOCK.salt.match(/../g), (h) => parseInt(h, 16));
-    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(code), "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: LOCK.iterations }, key, 256);
-    return hex(bits) === LOCK.hash;
-  }
-  let fails = 0, blockedUntil = 0;
   let chain = Promise.resolve();
 
   return {
     desktop,
-    unlocked: () => Date.now() < unlockedUntil,
-    async unlock(code) {
-      if (desktop) {
-        const r = await api("unlock", { method: "POST", body: JSON.stringify({ code }) });
-        if (r.ok) { unlockedUntil = Date.now() + 5 * 60000; return ""; }
-        return (await r.text()).trim();
-      }
-      if (Date.now() < blockedUntil) return "Too many tries. Wait half a minute.";
-      if (!window.crypto?.subtle) return "Unlocking needs the app to be opened over https.";
-      if (await webCheck(code)) { fails = 0; unlockedUntil = Date.now() + 5 * 60000; return ""; }
-      if (++fails >= 5) { fails = 0; blockedUntil = Date.now() + 30000; }
-      return "Wrong passcode.";
-    },
-    async lock() { unlockedUntil = 0; if (desktop) await api("lock", { method: "POST" }); },
     async load() {
       if (desktop) {
         const r = await api("state");

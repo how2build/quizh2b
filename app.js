@@ -180,7 +180,7 @@ function render(animate = true) {
 const refresh = () => { const y = scrollY; render(false); scrollTo(0, y); };
 // [id, name, icon, short name for the bottom bar]
 const TABS = [["home", "Library", "home"], ["arcade", "Arcade", "play"], ["add", "Add reviewer", "plus", "Add"], ["quests", "Quests & wheel", "spark", "Quests"],
-  ["weak", "Weak spots", "target"], ["room", "Pip's room", "heart"], ["shop", "Shop", "bag"], ["trophies", "Trophies", "cup"], ["stats", "Stats", "stats"], ["settings", "Settings", "gear"]];
+  ["weak", "Weak spots", "target"], ["room", "bimbimbam room", "heart"], ["shop", "Shop", "bag"], ["trophies", "Trophies", "cup"], ["stats", "Stats", "stats"], ["settings", "Settings", "gear"]];
 const MAIN_TABS = 4; // the rest sit behind "More" on a narrow screen
 function drawNav() {
   const weak = db.decks.reduce((n, d) => n + E.weakItems(d).length, 0);

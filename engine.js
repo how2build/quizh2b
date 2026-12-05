@@ -31,16 +31,25 @@ const Engine = (() => {
   // Same order of attempts as the desktop app: JSON, lettered choices, Q:/A: lines, pairs.
   function parseReviewer(input, fallbackTitle) {
     let body = clean(input).replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
-    const fence = /```[a-z0-9]*\s*\n([\s\S]*?)```/i.exec(body);
+    // A reply that was cut off may never close its code block.
+    const fence = /```[a-z0-9]*\s*\n([\s\S]*?)```/i.exec(body) || /```[a-z0-9]*\s*\n([\s\S]*)$/i.exec(body);
     if (fence) body = clean(fence[1]);
-    const meta = { title: fallbackTitle || "My reviewer" };
+    const meta = { title: fallbackTitle || "My reviewer", cut: false };
     let raw = [];
     if (body.startsWith("{") || body.startsWith("[")) {
       const start = body.search(/[[{]/), end = Math.max(body.lastIndexOf("}"), body.lastIndexOf("]"));
       let data;
       if (end < start) throw new Error(BROKEN);
       try { data = JSON.parse(body.slice(start, end + 1)); }
-      catch (e) { throw new Error(BROKEN + " (" + e.message + ")"); }
+      catch (e) {
+        // A very long reviewer can make the AI stop partway. Keep every question that arrived whole.
+        const whole = salvage(body.slice(start));
+        if (!whole) throw new Error(BROKEN + " (" + e.message + ")");
+        let title = /"title"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(body)?.[1];
+        try { title = JSON.parse(title); } catch { title = ""; }
+        data = { items: whole, title };
+        meta.cut = true;
+      }
       if (Array.isArray(data)) data = { items: data };
       raw = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.questions) ? data.questions : [])];
       meta.title = text(data.title) || meta.title;
@@ -53,7 +62,27 @@ const Engine = (() => {
     }
     const { items, problems } = buildItems(raw);
     if (!items.length) throw new Error(NONE);
-    return { title: text(meta.title) || "My reviewer", items, problems };
+    return { title: text(meta.title) || "My reviewer", items, problems, cut: meta.cut };
+  }
+
+  // The complete { ... } objects inside the "items" (or "questions") list of JSON that may stop anywhere.
+  function salvage(src) {
+    const at = src.search(/"(?:items|questions)"\s*:\s*\[/);
+    let i = at >= 0 ? src.indexOf("[", at) : src[0] === "[" ? 0 : -1;
+    if (i < 0) return null;
+    const out = [];
+    let depth = 0, inStr = false, esc = false, from = -1;
+    for (i++; i < src.length; i++) {
+      const c = src[i];
+      if (inStr) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true;
+      else if (c === "{") { if (depth++ === 0) from = i; }
+      else if (c === "}") {
+        if (--depth === 0 && from >= 0) { try { out.push(JSON.parse(src.slice(from, i + 1))); } catch { /* skip it */ } from = -1; }
+        if (depth < 0) break;
+      } else if (c === "]" && depth === 0) break;
+    }
+    return out.length ? out : null;
   }
 
   function buildItems(raw, saved = false) {

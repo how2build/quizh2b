@@ -122,12 +122,35 @@ const Fun = (() => {
     ["bestie", "Best friends", "Friendship level 5 with Pip", (c, p, m, g) => friendLevel(g.friend) >= 5],
     ["weekly", "Mission complete", "Claim 5 weekly missions", (c) => c.claims >= 5],
     ["fashion", "Dressed up", "Buy a hat for Pip", (c, p, m, g) => g.owned.length > 0],
+    ["librarian", "Librarian", "Add 3 reviewers with new questions", (c) => c.adds >= 3],
+    ["appetite", "Big appetite", "Feed Pip 100 new questions", (c) => c.imported >= 100],
+    ["gourmet", "Gourmet", "Collect 8 stamps on Pip's menu", (c, p, m, g) => g.stamps.length >= 8],
+    ["feast", "Full menu", "Collect every stamp on Pip's menu", (c, p, m, g) => g.stamps.length >= STAMPS.length],
+  ];
+  // Pip's menu. Feeding Pip a new kind of file collects its stamp. [id, name, what Pip says, what counts]
+  const STAMPS = [
+    ["doc", "Documents", "A document! Nice and crunchy.", "Word, OpenDocument, RTF and old .doc files"],
+    ["slides", "Slides", "Slides? I love a good bullet point.", "PowerPoint, Keynote and OpenDocument slides"],
+    ["sheet", "Sheets", "Spreadsheet! So many cells, so much flavour.", "Excel, CSV and other sheets"],
+    ["pdf", "PDF", "A PDF. Chewy, but delicious.", "Any PDF, even scanned ones"],
+    ["ebook", "Ebooks", "A whole book? Ambitious. I like it.", "EPUB, Kindle and other ebooks"],
+    ["web", "Web pages", "A web page, fresh from the oven.", "HTML pages saved from the web"],
+    ["notes", "Notes", "Notes! My favourite.", "Plain text, Markdown and notebooks"],
+    ["subs", "Subtitles", "Subtitles. Movie night snack.", ".srt and .vtt subtitle files"],
+    ["mail", "Emails", "An email. I'll read between the lines.", ".eml and other saved emails"],
+    ["picture", "Pictures", "A picture. I can't read it, but your AI can.", "Photos, screenshots and scans"],
+    ["audio", "Audio", "Audio? I only have paper ears. Your AI can listen.", "Lectures, voice notes and music"],
+    ["video", "Video", "A video! Share it with your AI, I'll write the order.", "Recordings and video lessons"],
+    ["code", "Code & data", "Code. Nerdy and nutritious.", "Source code, JSON, XML and SVG"],
+    ["other", "Mystery file", "Never tasted that before!", "Zips and any format Pip has never seen"],
+    ["paste", "Pasted text", "A quick bite. Thanks!", "Paste text into the box or use the clipboard"],
+    ["ai", "AI reply", "Fresh from the AI kitchen.", "Import a reply that your AI wrote"],
   ];
   const int = (v) => (Number.isFinite(+v) ? Math.max(0, Math.trunc(+v)) : 0);
   const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
   const ints = (v) => Object.fromEntries(Object.entries(obj(v)).map(([k, n]) => [k, int(n)]));
   const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
-  const COUNTS = ["quizzes", "perfects", "bestCombo", "cards", "fullDays", "bosses", "bestSurvival", "bestBlitz", "cleanMatch", "bestTower", "golden", "spins", "claims"];
+  const COUNTS = ["quizzes", "perfects", "bestCombo", "cards", "fullDays", "bosses", "bestSurvival", "bestBlitz", "cleanMatch", "bestTower", "golden", "spins", "claims", "adds", "imported"];
   // Repairs old data and keeps anything it does not recognise.
   function clean(raw) {
     const p = obj(raw?.player), g = obj(raw?.game), d = obj(g.day), w = obj(g.week);
@@ -146,6 +169,7 @@ const Fun = (() => {
         friend: int(g.friend), petDay: String(g.petDay || ""), pets: int(g.pets),
         week: { key: String(w.key || ""), done: ints(w.done), claimed: strings(w.claimed) },
         activity: ints(g.activity),
+        stamps: strings(g.stamps).filter((id) => STAMPS.some((x) => x[0] === id)),
       },
     };
   }
@@ -154,7 +178,7 @@ const Fun = (() => {
     return game.day;
   }
 
-  return { play, confetti, pip, xpAt, levelFor, title, day, streakNow, touch, clean, today, friendLevel, QUESTS, QUEST_XP, QUEST_COINS, BADGES,
+  return { play, confetti, pip, xpAt, levelFor, title, day, streakNow, touch, clean, today, friendLevel, QUESTS, QUEST_XP, QUEST_COINS, BADGES, STAMPS,
     setHat: (h) => { hat = h; },
     setSound: (v) => { on = v; } };
 })();

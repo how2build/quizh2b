@@ -1,5 +1,5 @@
 // Cache-first, so the app works with no connection.
-const CACHE = "quizh2b-4-4776538de8c5";
+const CACHE = "quizh2b-4-bb374db5fc75";
 const SHELL = ["./", "FONT-LICENSES.txt", "app.css", "app.js", "apple-touch-icon.png", "body.ttf", "boot.js", "content.js", "display.ttf", "engine.js", "extras.js", "fun.js", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "lock.js", "manifest.webmanifest", "platform.js", "reader.js"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));

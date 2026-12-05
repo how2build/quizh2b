@@ -149,6 +149,44 @@ function settle() {
 }
 function studied() { if (Fun.touch(db.player) && db.player.dayStreak > 1) toast(`${db.player.dayStreak}-day streak!`); }
 
+/* ---------- feeding Pip ---------- */
+// Every new kind of file or text Pip is fed adds a stamp to its menu. Returns what to tell the person.
+function feed(kind) {
+  const stamp = Fun.STAMPS.find((x) => x[0] === kind), g = db.game;
+  if (!stamp) return "";
+  Fun.play("coin");
+  if (g.stamps.includes(kind)) return `Pip: "${stamp[2]}"`;
+  g.stamps.push(kind);
+  addXP(10);
+  settle(); save();
+  return `Pip: "${stamp[2]}"  ·  New stamp: ${stamp[1]} (${g.stamps.length}/${Fun.STAMPS.length}), +10 XP`;
+}
+// Bigger hauls of new questions are rarer. Questions Pip has already eaten never pay again.
+const RARITY = [[200, "Legendary", 80, 2], [80, "Epic", 40, 1], [30, "Rare", 20, 0], [10, "Uncommon", 10, 0], [1, "Common", 5, 0]];
+const freshCount = (items) => {
+  const known = new Set(db.decks.flatMap((d) => d.items.map((x) => x.id)));
+  return items.filter((x) => !known.has(x.id)).length;
+};
+const rarityOf = (n) => RARITY.find(([min]) => n >= min);
+function payLoot(fresh) {
+  const r = rarityOf(fresh);
+  if (!r) return null;
+  const [, name, coins, tickets] = r, xp = Math.min(60, fresh), g = db.game;
+  g.coins += coins; g.tickets += tickets;
+  addXP(xp);
+  count("imported", fresh); count("adds");
+  return { fresh, name, coins, tickets, xp };
+}
+function lootDialog(l) {
+  Fun.play("level"); Fun.confetti(l.fresh >= 30 ? 160 : 70);
+  dialog((close) => {
+    const p = Fun.pip("happy"); p.classList.add("hop");
+    return [p, el("h1", {}, l.name + " haul!"), el("p", {}, `${plural(l.fresh, "new question")} for Pip to chew on.`),
+      row(el("span", { class: "pill" }, `+${l.coins} coins`), el("span", { class: "pill combo" }, `+${l.xp} XP`), l.tickets ? el("span", { class: "pill" }, `+${plural(l.tickets, "wheel ticket")}`) : null),
+      btn("Yum", close, "primary")];
+  }, "party");
+}
+
 /* ---------- navigation ---------- */
 let route = { name: "home" };
 const S = { quiz: null, flash: null, hunt: null, match: null, source: null, preview: null, last: null };
@@ -212,12 +250,16 @@ function importText(source, fallback, intoKey) {
   if (backup) return offerRestore(backup);
   let parsed;
   try { parsed = E.parseReviewer(source, fallback); }
-  catch { return toAI(S.source?.text === source ? S.source.name : fallback, source, "There are no ready-made questions in it.", intoKey); }
+  catch { return toAI(S.source?.text === source ? S.source.files : [{ name: fallback, kind: "paste", text: source.trim() }], "There are no ready-made questions in it.", intoKey); }
   S.preview = { ...parsed, into: intoKey };
   go({ name: "preview" });
 }
 // For pasted or clipboard text, which has nothing to do with the last file.
-function importPasted(text, title, intoKey) { S.source = null; importText(text, title, intoKey); }
+function importPasted(text, title, intoKey, snack = true) {
+  S.source = null;
+  if (snack && text.trim() && !running()) toast(feed("paste"));
+  importText(text, title, intoKey);
+}
 function parseBackup(source) {
   const s = String(source).replace(/^﻿/, "").trim();
   if (!s.startsWith("{")) return null;
@@ -231,10 +273,11 @@ function offerRestore(incoming) {
     if (await save()) { toast("Backup merged."); go({ name: "home" }); }
   }, "primary"));
 }
-function chooseFile(then) {
+function chooseFile(then, many = false) {
   const input = $("file");
   input.value = "";
-  input.onchange = () => then(input.files[0]);
+  input.multiple = many;
+  input.onchange = () => then(many ? [...input.files] : input.files[0]);
   input.click();
 }
 const baseName = (n) => n.replace(/\.[^.]+$/, "");
@@ -243,15 +286,44 @@ async function readFile(f) {
   if (f.size > Reader.MAX) throw new Error("That file is too big (the limit is 40 MB).");
   return Reader.readDocument(f.name, new Uint8Array(await f.arrayBuffer()));
 }
+/* Any file, whatever it is: what kind it is, the text if it can be read here, and why not if it can't.
+   Pictures, audio and video are never loaded into memory. */
+const NO_TEXT = {
+  picture: "That is a picture, so there is no text to read here. Your AI can read it.",
+  audio: "That is audio, so there is no text to read here. Your AI can listen to it.",
+  video: "That is a video, so there is no text to read here. Your AI can watch it.",
+};
+async function examine(f) {
+  const head = new Uint8Array(await f.slice(0, 16).arrayBuffer());
+  let kind = Reader.kindOf(f.name, head), text = "", why = NO_TEXT[kind] || "";
+  if (!why) {
+    try { text = (await readFile(f)).trim(); if (!text) why = "There is no readable text in that file."; }
+    catch (e) { why = e.message || "That file could not be read."; }
+  }
+  if (kind === "other" && text) kind = "notes";
+  return { name: f.name, kind, text, why };
+}
 async function openFile(f, intoKey) {
   if (!f) return;
   if (running()) return toast("Finish the game before importing.");
   toast("Reading " + f.name + "…");
-  let text;
-  try { text = await readFile(f); }
-  catch (e) { return toAI(f.name, "", e.message || "That file could not be read.", intoKey); }
-  S.source = { name: f.name, text };
-  importText(text, baseName(f.name), intoKey);
+  const info = await examine(f);
+  const treat = feed(info.kind);
+  if (!info.text) { toast(treat); return toAI([info], info.why, intoKey); }
+  S.source = { name: f.name, title: baseName(f.name), text: info.text, files: [info] };
+  toast(treat);
+  importText(info.text, baseName(f.name), intoKey);
+}
+// Several files at once always go to the AI as one prompt.
+async function convertFiles(list, intoKey) {
+  if (!list.length) return;
+  if (running()) return toast("Finish the game before importing.");
+  toast(list.length > 1 ? `Reading ${list.length} files…` : "Reading " + list[0].name + "…");
+  const infos = [];
+  for (const f of list) infos.push(await examine(f));
+  const treats = [...new Set(infos.map((i) => i.kind))].map(feed);
+  toast(treats[0]);
+  toAI(infos, "Your AI will write the questions.", intoKey);
 }
 async function fromClipboard(key) {
   let t = "";
@@ -322,7 +394,7 @@ SCREENS.home = (root) => {
       row(btn("Play", () => go({ name: "deck", key: d.key }), "primary"), btn("Cards", () => startFlash(d, d.items))));
   })));
   else root.append(card(el("h2", {}, "Your shelf is empty"), el("p", { class: "mute" }, "Add a document or notes, or try the five-question sample first."),
-    row(btn("Try the sample", () => importPasted(SAMPLE, "Sample"), "sun"), btn("Add a reviewer", () => go({ name: "add" }), "primary"))));
+    row(btn("Try the sample", () => importPasted(SAMPLE, "Sample", undefined, false), "sun"), btn("Add a reviewer", () => go({ name: "add" }), "primary"))));
 };
 
 async function copyText(text, done) {
@@ -336,51 +408,66 @@ async function copyText(text, done) {
   }
 }
 
+const PIP_LINES = ["Feed me anything: documents, slides, pictures, audio…", "Long files are fine. I never cut them into pieces.", "Pictures and audio go to your AI. I write it the instructions.",
+  "Every new kind of file earns a stamp. I'm collecting them all.", "Tap a stamp below to see what counts."];
 SCREENS.add = (root, r) => {
   const into = r.key && deckBy(r.key);
   const area = el("textarea", { rows: 8, "aria-label": "Reviewer text", spellcheck: "false", value: r.draft || "",
     placeholder: "Q: What is the capital of Japan?\nA: Tokyo", oninput: () => { r.draft = area.value; } });
+  const got = db.game.stamps, total = Fun.STAMPS.length, missing = Fun.STAMPS.find((x) => !got.includes(x[0]));
+  const buddy = Fun.pip("idle"), say = el("div", { class: "say", role: "status" },
+    missing ? `I have never tasted ${missing[1]}. Feed me some?` : "I'm full! You have filled my whole menu.");
+  let at = 0;
+  buddy.onclick = () => {
+    buddy.classList.remove("hop"); void buddy.offsetWidth; buddy.classList.add("hop");
+    Fun.play("flip", Math.random() * 7);
+    say.textContent = PIP_LINES[at++ % PIP_LINES.length];
+  };
   root.append(into ? row(btn("‹ Back", () => go({ name: "deck", key: r.key }), "flat")) : "",
     el("h1", {}, into ? `Add to ${into.title}` : "Add a reviewer"),
-    el("p", { class: "mute" }, "Choose any file. Documents, slides, sheets, PDF, ebooks, web pages, notes, subtitles, emails and more are read on this phone. Anything else is handed to your AI chat."),
+    el("p", { class: "mute" }, "Choose any file. Documents, slides, sheets, PDF, ebooks, web pages, notes, subtitles, emails and more are read on this phone. Pictures, audio, video, scans and anything else become a ready-made prompt for your AI chat. Nothing is ever split into parts."),
+    el("div", { class: "card feed" }, buddy, say),
     row(btn("Choose a file", () => chooseFile((f) => openFile(f, r.key)), "primary"), btn("Use clipboard", () => fromClipboard(r.key), "sun")),
-    row(btn("Convert a file with AI", () => chooseFile(async (f) => {
-      if (!f) return;
-      let text = "";
-      try { text = await readFile(f); } catch { /* the AI gets the file itself */ }
-      toAI(f.name, text, "Your AI will write the questions.", r.key);
-    })), btn("Copy AI instructions", () => copyText(AI_PROMPT, "Instructions copied"))),
-    card(el("h2", {}, "Or paste"), area, row(btn("Import", () => importPasted(area.value, "My reviewer", r.key), "primary"))));
+    row(btn("Convert files with AI", () => chooseFile((list) => convertFiles(list, r.key), true)), btn("Copy AI instructions", () => copyText(AI_PROMPT, "Instructions copied"))),
+    card(el("h2", {}, "Or paste"), area, row(btn("Import", () => importPasted(area.value, "My reviewer", r.key), "primary"))),
+    card(el("div", { class: "row spread" }, el("h2", {}, "Pip's menu"), el("span", { class: "pill" + (got.length === total ? " combo" : "") }, `${got.length}/${total}`)),
+      el("p", { class: "mute small" }, "Feed Pip a new kind of file to collect its stamp. Each stamp is +10 XP, and a full menu is a trophy."),
+      bar(got.length / total, "Stamps collected", "xp"),
+      el("div", { class: "snacks" }, Fun.STAMPS.map(([id, name, , hint]) => {
+        const have = got.includes(id);
+        return el("button", { type: "button", class: "snack" + (have ? " got" : ""), "aria-label": `${name}, ${have ? "collected" : "not collected yet"}. ${hint}`,
+          onclick: () => { Fun.play("tap"); toast(`${name}: ${hint}.`); } }, have ? "✓ " + name : name);
+      }))));
 };
 
 SCREENS.preview = (root) => {
   const p = S.preview;
   const target = deckBy(p.into || S.last);
-  // After one part of a long file, move to the next part.
-  const added = (d) => {
-    S.preview = null; S.last = d.key;
-    const s = S.source;
-    if (s?.reply && s.part + 1 < parts(s.text).length) {
-      s.part++; s.reply = false; s.into = d.key;
-      toast("Added. Now do the next part.");
-      return go({ name: "ai" });
-    }
-    S.source = null;
+  const done = (d, l, msg = "Added. Have fun!") => {
+    S.preview = null; S.last = d.key; S.source = null;
     go({ name: "deck", key: d.key });
+    if (l) lootDialog(l); else { Fun.play("coin"); toast(msg); }
   };
   const asNew = btn("Add as new reviewer", () => {
+    const l = payLoot(freshCount(p.items));
     const d = { title: p.title, items: p.items, key: E.newKey(), stats: {}, history: [] };
-    db.decks.unshift(d); save(); Fun.play("coin"); toast("Added. Have fun!"); added(d);
+    db.decks.unshift(d); settle(); save(); done(d, l);
   }, p.into ? "" : "primary");
   const toOld = target ? btn("Add to " + target.title, () => guarded(() => {
     const have = new Set(target.items.map((x) => x.id));
     const fresh = p.items.filter((x) => !have.has(x.id));
-    target.items.push(...fresh); save(); toast(`Added ${plural(fresh.length, "new question")}.`); added(target);
+    const l = payLoot(freshCount(fresh));
+    target.items.push(...fresh); settle(); save();
+    done(target, l, fresh.length ? `Added ${plural(fresh.length, "new question")}.` : "Nothing new to add.");
   }), p.into ? "primary" : "") : null;
-  const s = S.source;
+  const s = S.source, fresh = freshCount(p.items), r = rarityOf(fresh);
   root.append(el("h1", {}, "Check before adding"),
     el("p", { class: "mute" }, `Found ${plural(p.items.length, "question")} in "${p.title}".` + (p.problems.length ? ` Skipped ${p.problems.length} duplicates or incomplete ones.` : "")),
-    row(p.into ? [toOld, asNew] : [asNew, toOld], s ? btn("Looks wrong? Use AI", () => toAI(s.name, s.text, "Let your AI read it properly.", p.into), "sun") : null,
+    p.cut ? el("p", { class: "error" }, "The AI's reply was cut off, so only the questions that arrived whole are here. Add them, then ask your AI for the rest and use Add items.") : "",
+    el("div", { class: "card loot" }, el("b", { class: "big rarity r" + (r ? RARITY.indexOf(r) : "x") }, r ? r[1] : "Already eaten"),
+      el("span", { class: "small" }, r ? `${plural(fresh, "new question")}. Adding pays +${r[2]} coins, +${Math.min(60, fresh)} XP` + (r[3] ? `, +${plural(r[3], "wheel ticket")}` : "") + "."
+        : "Pip has seen all of these already, so no loot this time.")),
+    row(p.into ? [toOld, asNew] : [asNew, toOld], s ? btn("Looks wrong? Use AI", () => toAI(s.files, "Let your AI read it properly.", p.into), "sun") : null,
       btn("Cancel", () => go({ name: "home" }), "flat")),
     card(p.items.slice(0, 25).map((it) => el("div", { class: "qrow" }, el("i"), el("div", {}, it.question, el("div", { class: "mute" }, it.answer)), el("span"))),
       p.items.length > 25 ? el("p", { class: "mute small" }, `and ${p.items.length - 25} more`) : null));
@@ -845,9 +932,7 @@ SCREENS.settings = (root) => {
           let d = null;
           try { d = parseBackup(await readFile(f)); } catch { /* not readable */ }
           if (d) offerRestore(d); else toast("That is not a quizh2b backup.");
-        })))),
-    card(el("h2", {}, "Content lock"), el("p", { class: "mute small" }, "Editing, adding to, renaming, resetting, deleting and restoring need the passcode. An unlock lasts 5 minutes."),
-      row(Platform.unlocked() ? btn("Lock now", async () => { await Platform.lock(); refresh(); }) : btn("Unlock", () => guarded(refresh)))));
+        })))));
 };
 
 /* ---------- keyboard, drop, paste ---------- */
@@ -876,7 +961,9 @@ addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.class
 addEventListener("drop", (e) => {
   e.preventDefault();
   document.body.classList.remove("drag");
-  if (!running() && !dialogs.length) openFile(e.dataTransfer.files[0]);
+  const files = [...e.dataTransfer.files];
+  if (running() || dialogs.length || !files.length) return;
+  if (files.length > 1) convertFiles(files); else openFile(files[0]);
 });
 addEventListener("paste", (e) => {
   if (dialogs.length || e.target.matches("input,textarea") || !["home", "add"].includes(route.name)) return;

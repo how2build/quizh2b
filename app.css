@@ -168,3 +168,18 @@ ol{margin:0;padding-left:22px;display:grid;gap:8px}
  .purse.narrow{display:flex}
  .games{grid-template-columns:1fr 1fr}
 }
+/* version 5: feeding Pip */
+.feed{display:flex;align-items:center;gap:16px;background:var(--tint)}
+.feed .pip{width:96px;height:96px;flex:none}
+.say{position:relative;flex:1;background:var(--card);border:2px solid var(--edge);border-radius:16px;padding:10px 14px;font-weight:600}
+.say::before{content:"";position:absolute;left:-9px;top:50%;width:14px;height:14px;background:var(--card);border-left:2px solid var(--edge);border-bottom:2px solid var(--edge);transform:translateY(-50%) rotate(45deg)}
+.snacks{display:flex;flex-wrap:wrap;gap:8px}
+.snack{min-height:36px;padding:4px 12px;border:2px dashed var(--edge);border-radius:99px;background:none;color:var(--mute);font:600 .85rem "DM Sans",sans-serif;cursor:pointer}
+.snack.got{border-style:solid;background:var(--sun);color:#17182B}
+.filerow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:2px dashed var(--line)}
+.filerow:last-child{border-bottom:0}
+.filerow .pill{flex:none;font-size:.8rem;padding:0 12px}
+.loot{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.rarity{font-size:1.5rem}
+.rarity.r4{color:var(--mute)}.rarity.r3{color:var(--mint)}.rarity.r2{color:var(--blue)}.rarity.r1{color:#B0306B}.rarity.r0{color:#C2571A}.rarity.rx{color:var(--mute)}
+@media(max-width:760px){.feed .pip{width:76px;height:76px}}

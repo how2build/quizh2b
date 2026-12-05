@@ -294,44 +294,44 @@ SCREENS.stats = (root) => {
 };
 
 /* ---------- hand-off to AI ---------- */
-const PART = 24000; // characters per paste
-function parts(text) {
-  const r = Array.from(text || ""), out = [];
-  for (let at = 0; at < r.length;) {
-    let n = Math.min(r.length - at, PART);
-    if (at + n < r.length) for (let i = n; i > n / 2; i--) if (r[at + i] === "\n") { n = i; break; }
-    out.push(r.slice(at, at + n).join(""));
-    at += n;
-  }
-  return out;
-}
-function toAI(name, text, why, into) {
-  S.source = { name: name || "My reviewer", text: String(text || "").trim(), why, into, part: 0, reply: false };
+// files: [{ name, kind, text, why }]. `text` is empty when the file has to be attached in the AI chat.
+// The prompt is always ONE piece, however long the text is.
+function toAI(files, why, into) {
+  files = files.map((f) => ({ ...f, text: String(f.text || "").trim() }));
+  S.source = { name: files.length > 1 ? `${files[0].name} and ${files.length - 1} more` : files[0].name, title: baseName(files[0].name),
+    text: files.map((f) => f.text).join("\n\n"), files, why, into, reply: false };
   go({ name: "ai" });
 }
+const LONG_PASTE = 150000; // characters; beyond this, mention the attach-instead option
 SCREENS.ai = (root) => {
-  const s = S.source, list = parts(s.text);
-  s.part = Math.min(s.part, Math.max(0, list.length - 1));
+  const s = S.source, files = s.files;
+  const read = files.filter((f) => f.text), left = files.filter((f) => !f.text);
+  const prompt = aiPrompt(files), chars = read.reduce((n, f) => n + f.text.length, 0);
   const take = (reply) => {
     try { E.parseReviewer(reply, "x"); } catch { return toast("That doesn't look like the AI's reply yet."); }
+    toast(feed("ai"));
     s.reply = true;
-    importText(reply, baseName(s.name), s.into);
+    importText(reply, s.title, s.into);
   };
   const area = el("textarea", { rows: 6, "aria-label": "The AI's reply", spellcheck: "false", placeholder: "Paste the AI's reply here" });
-  const steps = list.length
-    ? ["Copy. This puts the instructions and your file's text on the clipboard.", "Paste into your AI chat and send.", "Copy the AI's whole reply.", "Come back and import the reply."]
-    : ["Copy the instructions.", "Open your AI chat, paste them, and attach this file there.", "Copy the AI's whole reply.", "Come back and import the reply."];
+  const where = !left.length ? "Paste it all into your AI chat in one go and send."
+    : !read.length ? `Open your AI chat, paste it, and attach ${left.length === 1 ? "the file" : "the " + left.length + " files"} listed below.`
+    : "Paste into your AI chat, attach the files marked Attach, and send.";
+  const steps = [!left.length || read.length ? "Copy. This puts the instructions and the text that was read on the clipboard." : "Copy the instructions.",
+    where, "Copy the AI's whole reply.", "Come back and import the reply."];
   root.append(el("h1", {}, "Convert with AI"), el("b", {}, s.name), el("p", { class: "mute" }, s.why),
     card(el("ol", {}, steps.map((t) => el("li", {}, t))),
-      !list.length ? el("p", { class: "mute small" }, "Whether the file can be read depends on the AI you use.") : null,
-      list.length > 1 ? el("p", { class: "mute small" }, `This file is long, so it is split into ${list.length} parts. Do all four steps for each part and add the later parts to the same reviewer.`) : null),
-    row(btn(!list.length ? "Copy instructions" : list.length > 1 ? `Copy part ${s.part + 1} of ${list.length}` : "Copy for AI",
-      () => copyText(list.length ? AI_PROMPT + "\n\n" + list[s.part] : AI_PROMPT, "Copied. Paste it into your AI chat."), "primary"),
+      left.length ? el("p", { class: "mute small" }, "Whether a picture, recording or scan can be opened depends on the AI you use.") : null,
+      chars > LONG_PASTE ? el("p", { class: "mute small" }, `That is ${chars.toLocaleString()} characters, all in one paste. If your AI chat won't take that much, use Instructions only and attach the original file there instead.`) : null),
+    card(el("h2", {}, plural(files.length, "file")), files.map((f) => el("div", { class: "filerow" }, el("div", {}, el("b", {}, f.name),
+      f.text ? null : el("div", { class: "mute small" }, f.why || "It has to be attached in your chat.")),
+      el("span", { class: "pill" + (f.text ? "" : " low") }, f.text ? `Read · ${f.text.length.toLocaleString()} characters` : "Attach")))),
+    row(btn("Copy for AI", () => copyText(prompt, left.length ? "Copied. Paste it, then attach the files." : "Copied. Paste it into your AI chat."), "primary"),
+      btn("Instructions only", () => copyText(AI_PROMPT, "Instructions copied")),
       btn("Import from clipboard", async () => {
         let t = "";
         try { t = await navigator.clipboard.readText(); } catch { /* denied */ }
         if (t.trim()) take(t); else { area.focus(); toast("Paste the reply into the box."); }
-      }, "sun"),
-      s.part + 1 < list.length ? btn("Next part", () => { s.part++; refresh(); }) : null),
+      }, "sun")),
     area, row(btn("Import pasted reply", () => take(area.value)), btn("Back", () => go({ name: "add" }), "flat")));
 };

@@ -352,5 +352,30 @@ const Reader = (() => {
     return best;
   }
 
-  return { MAX, readDocument, parseQA, parseChoices, parsePairs };
+  /* ---------- what kind of file is it ---------- */
+  // By name first, then by the first bytes. Never reads the whole file.
+  const KIND_EXT = [
+    ["doc", "doc docx dot dotx odt rtf pages wpd wps"], ["slides", "ppt pptx pps ppsx odp key"],
+    ["sheet", "xls xlsx xlsm ods csv tsv numbers"], ["pdf", "pdf"], ["ebook", "epub mobi azw azw3 fb2 djvu"],
+    ["web", "html htm xhtml mht mhtml"], ["notes", "txt md markdown rst org log text tex ipynb opml"],
+    ["subs", "srt vtt ass ssa sub"], ["mail", "eml msg mbox"],
+    ["picture", "png jpg jpeg jpe gif webp bmp heic heif tif tiff ico avif psd raw cr2 nef"],
+    ["audio", "mp3 wav m4a aac ogg oga opus flac wma aiff amr"], ["video", "mp4 m4v mov mkv webm avi wmv flv mpg mpeg 3gp"],
+    ["code", "js mjs ts tsx jsx py java c cpp h hpp cs go rs rb php swift kt sql sh bat ps1 json xml yaml yml toml ini css lua r scala dart svg"],
+  ].map(([id, list]) => [id, list.split(" ")]);
+  function kindOf(name, b) {
+    const ext = (/\.([^.]*)$/.exec(name)?.[1] || "").toLowerCase();
+    if (ext === "gz") return kindOf(name.slice(0, -3), null);
+    for (const [id, list] of KIND_EXT) if (list.includes(ext)) return id;
+    if (!b) return "other";
+    if (starts(b, "%PDF")) return "pdf";
+    if (["\x89PNG", "\xff\xd8\xff", "GIF8", "II*\x00", "MM\x00*"].some((m) => starts(b, m))) return "picture";
+    if (["ID3", "OggS", "fLaC"].some((m) => starts(b, m))) return "audio";
+    if (starts(b, "\x1a\x45\xdf\xa3") || (b.length > 12 && latin1(b.subarray(4, 8)) === "ftyp")) return "video";
+    if (starts(b, "RIFF") && b.length > 12) { const t = latin1(b.subarray(8, 12)); return t === "WAVE" ? "audio" : t === "WEBP" ? "picture" : t === "AVI " ? "video" : "other"; }
+    if (starts(b, "{\\rtf") || starts(b, "\xd0\xcf\x11\xe0")) return "doc";
+    return "other";
+  }
+
+  return { MAX, readDocument, kindOf, parseQA, parseChoices, parsePairs };
 })();
